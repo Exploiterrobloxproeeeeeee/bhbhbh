@@ -1,0 +1,50 @@
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ItemsFolder = Workspace:WaitForChild("Items")
+
+-- Configuration Table
+local SoundConfig = {
+    Shoot = {Path = "Parts.Barrel.Shoot", Id = "rbxassetid://93756726513919", Speed = 1.2, Volume = 1.3},
+    BoltBack = {Path = "Parts.Bolt.BoltBack", Id = "rbxassetid://109410836543315", Speed = 1.5, Volume = 0.5},
+    BoltForward = {Path = "Parts.Bolt.BoltForward", Id = "rbxassetid://83323229119675", Speed = 1.4, Volume = 1.5},
+    MagAttach = {Path = "Parts.Mag.Attach", Id = "rbxassetid://130937973367361", Speed = 1, Volume = 1.5},
+    MagDetach = {Path = "Parts.Mag.Detach", Id = "rbxassetid://132352077944459", Speed = 1, Volume = 2}
+}
+
+-- Keep track of processed items to avoid re-running logic every frame
+local processedItems = {}
+
+local function setupSound(item, config)
+    local current = item
+    for partName in string.gmatch(config.Path, "[^.]+") do
+        current = current:FindFirstChild(partName)
+        if not current then return end
+    end
+    
+    if current:IsA("Sound") then
+        current.SoundId = config.Id
+        current.PlaybackSpeed = config.Speed
+        current.Volume = config.Volume
+    end
+end
+
+-- The Heartbeat Loop
+RunService.Heartbeat:Connect(function()
+    for _, item in pairs(ItemsFolder:GetChildren()) do
+        -- Only process if it's an MP5 and hasn't been configured yet
+        if item.Name == "MP5" and not processedItems[item] then
+            for _, config in pairs(SoundConfig) do
+                setupSound(item, config)
+            end
+            -- Mark as processed
+            processedItems[item] = true
+        end
+    end
+    
+    -- Cleanup: Remove references to items that were destroyed
+    for item in pairs(processedItems) do
+        if not item or not item.Parent then
+            processedItems[item] = nil
+        end
+    end
+end)
